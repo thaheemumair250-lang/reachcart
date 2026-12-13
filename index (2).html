@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReachCart</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3f1;--card:#fff;--ink:#10231f;--brand:#0b6e5b;--pop:#ffc43d}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--ink);font:500 16px 'Bricolage Grotesque',system-ui,sans-serif}
+header{background:var(--brand);color:#fff;padding:20px 16px 28px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:30px;font-weight:800}
+#cart{background:var(--pop);color:#141414;border-radius:99px;padding:8px 16px;font-weight:800}
+input{width:100%;margin-top:16px;padding:13px 18px;border:0;border-radius:99px;font:inherit}
+main{padding:16px;max-width:1000px;margin:auto}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
+.item{background:var(--card);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.pic{aspect-ratio:1;border-radius:10px;background:var(--bg);display:grid;place-items:center;font-size:48px;font-weight:800;color:var(--brand);overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:cover}
+.price{font-size:20px;font-weight:800}
+button{margin-top:auto;min-height:44px;border:0;border-radius:99px;background:var(--brand);color:#fff;font:800 15px inherit;cursor:pointer}
+button:disabled{opacity:.45}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>ReachCart</h1><span id="cart">Cart 0</span></div>
+  <input id="search" type="search" placeholder="Search products" aria-label="Search products">
+</header>
+<main>
+  <p id="msg">Loading products…</p>
+  <div id="list"></div>
+</main>
+<script>
+const URL_ = 'https://ohwbgrwxmgjnpwnfebxk.supabase.co';
+const KEY = 'sb_publishable_8ZheFd3IUcwZvDop44-zjQ_K2EVs0lp';
+const $ = id => document.getElementById(id);
+let products = [], count = 0;
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+function show() {
+  const q = $('search').value.toLowerCase();
+  const found = products.filter(p => p.name.toLowerCase().includes(q));
+  $('list').replaceChildren(...found.map(p => {
+    const card = el('div', '', 'item');
+    const pic = el('div', p.image_url ? '' : p.name.charAt(0), 'pic');
+    if (p.image_url) {
+      const img = el('img');
+      img.src = p.image_url;
+      img.alt = p.name;
+      pic.append(img);
+    }
+    const btn = el('button', p.stock > 0 ? 'Add to cart' : 'Out of stock');
+    btn.disabled = p.stock <= 0;
+    btn.onclick = () => $('cart').textContent = 'Cart ' + (++count);
+    card.append(pic, el('div', p.name), el('div', p.currency + ' ' + Number(p.price).toLocaleString(), 'price'), btn);
+    return card;
+  }));
+  $('msg').textContent = found.length ? '' : 'No products found.';
+}
+
+fetch(URL_ + '/rest/v1/products?select=*&order=id.desc', { headers: { apikey: KEY } })
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(data => { products = data; show(); })
+  .catch(e => $('msg').textContent = 'Products could not load (' + e.message + '). Check your internet and reload.');
+
+$('search').oninput = show;
+</script>
+</body>
+</html>
